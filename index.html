@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>FL · Android 更新</title>
+<style>
+:root {color-scheme: light; --bg:#f4f6f9; --paper:white; --ink:#15243c; --muted:#53647b; --line:#dee6ee; --accent:#006d60; --tint:#e4f5ee; --btn:#086c5e}
+@media (prefers-color-scheme:dark) {
+ :root {color-scheme:dark; --bg:#101820; --paper:#162330; --ink:#edf3fb; --muted:#acbbcd; --line:#2b3c4b; --accent:#73debf; --tint:#1e3e3b; --btn:#087b67}
+}
+* {box-sizing:border-box}
+body {margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main {width:min(100% - 36px,630px);margin:clamp(42px,11vh,122px) auto 32px}
+header,footer,.row,.mark,.download {display:flex;align-items:center;gap:14px}
+header {margin:0 6px 22px}
+.mark {border-radius:14px;background:var(--btn);color:white;width:48px;height:48px;justify-content:center;font-size:21px;letter-spacing:-1px;font-weight:750}
+strong {font-size:19px}
+section {background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:clamp(22px,5vw,42px);box-shadow:0 12px 30px #15243c07}
+.badge {display:inline-flex;align-items:center;gap:7px;background:var(--tint);color:var(--accent);border-radius:20px;padding:4px 12px;font-weight:650;font-size:13px}
+.badge:before {content:"";height:7px;width:7px;border-radius:50%;background:currentColor}
+h1 {margin:17px 0 4px;line-height:1.3;font-size:clamp(27px,6vw,37px);letter-spacing:-.03em}
+p {margin:8px 0;color:var(--muted)}
+a,button {color:var(--accent);font:inherit;text-underline-offset:4px;cursor:pointer}
+button {border:0;background:none;padding:0;text-decoration:underline}
+.download {justify-content:center;background:var(--btn);color:white;min-height:54px;border-radius:12px;text-decoration:none;font-weight:680;margin:23px 0}
+.download:hover {filter:brightness(1.12)}
+.row,footer {justify-content:space-between;flex-wrap:wrap;font-size:14px}
+.row {padding-top:20px;border-top:1px solid var(--line)}
+code {display:block;user-select:all;overflow-wrap:anywhere;font-size:13px;margin:7px 0 17px}
+summary {cursor:pointer;font-size:14px;color:var(--muted);margin-top:20px}
+details p {font-size:13px}
+footer {margin:18px 6px;color:var(--muted)}
+[hidden] {display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><span class="mark">FL</span><strong>Android 更新</strong></header>
+  <section aria-live="polite">
+    <span class="badge">稳定版 · ARM64</span>
+    <h1 id="title">正在获取版本</h1>
+    <p id="status">请稍候…</p>
+    <div id="ready" hidden>
+      <a id="apk" class="download" rel="noreferrer">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <span id="label">下载安装包</span>
+      </a>
+      <div class="row"><a id="source" rel="noreferrer">对应源码与许可</a><a id="release" rel="noreferrer">此版本详情 ↗</a></div>
+      <details><summary>核对文件 SHA-256</summary>
+        <p>安装包</p><code id="checksum"></code>
+        <p>源码包</p><code id="sourceSum"></code>
+        <p>Android 签名证书</p><code id="cert"></code>
+      </details>
+    </div>
+  </section>
+  <footer><button type="button" id="reload">重新检查</button><a href="https://github.com/chxzking/android-updates/releases" rel="noreferrer">全部版本 ↗</a></footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const channel = 'chxzking/android-updates';
+const releases = 'https://github.com/' + channel + '/releases/';
+async function refresh() {
+  get('reload').disabled = true;
+  get('ready').hidden = true;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch('./latest.json', {cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal});
+    if (!response.ok) throw Error();
+    const m = await response.json();
+    if (m.schema !== 2 || m.channel !== channel) throw Error();
+    if (m.published === false) {
+      get('title').textContent = '暂无可下载版本';
+      get('status').textContent = '首个正式版发布后，可以在这里下载安装包和对应源码。';
+      return;
+    }
+    const n = m.version_code;
+    const tag = 'android-' + n;
+    const root = releases + 'download/' + tag + '/';
+    if (m.published !== true || m.arch !== 'arm64-v8a' || !Number.isInteger(n) || n < 1 || n > 2100000000 ||
+        !/^v[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}$/.test(m.tag_name) ||
+        !Number.isInteger(m.bytes) || m.bytes < 1 || m.bytes > 536870912 ||
+        ![m.sha256,m.signer_sha256,m.source_sha256].every(h => typeof h === 'string' && /^[a-f0-9]{64}$/.test(h)) ||
+        m.download !== root + 'android-arm64.apk' || m.source !== root + 'source.tar.gz') throw Error();
+    get('title').textContent = m.tag_name;
+    get('status').textContent = '构建号 ' + n + ' · 适用于 64 位 ARM 设备';
+    get('apk').href = m.download;
+    get('source').href = m.source;
+    get('release').href = releases + 'tag/' + tag;
+    get('label').textContent = '下载 APK · ' + (m.bytes / 1048576).toFixed(1) + ' MiB';
+    get('checksum').textContent = m.sha256;
+    get('sourceSum').textContent = m.source_sha256;
+    get('cert').textContent = m.signer_sha256;
+    get('ready').hidden = false;
+  } catch {
+    get('title').textContent = '暂时无法读取版本';
+    get('status').textContent = '请稍后重试，或打开“全部版本”查看已发布的文件。';
+  } finally {
+    clearTimeout(timer);
+    get('reload').disabled = false;
+  }
+}
+get('reload').addEventListener('click',refresh);
+refresh();
+</script>
+</body>
+</html>
