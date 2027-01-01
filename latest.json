@@ -1,5 +1,19 @@
 {
   "schema": 2,
+  "published": true,
   "channel": "chxzking/android-updates",
-  "published": false
+  "application_sha256": "e902bec9b679a56243eb07a699e5e354b84ecead5e7316daa4ff20b5a59468fc",
+  "arch": "arm64-v8a",
+  "tag_name": "v0.9.6",
+  "serial": 61603200,
+  "version_code": 61605200,
+  "body": "Android ARM64 · v0.9.6",
+  "download": "https://github.com/chxzking/android-updates/releases/download/android-61605200/android-arm64.apk",
+  "sha256": "14a6e00ed456fa918061ed15f8ff432f610e6a29f8ae5204152ba2c3fbc4ec74",
+  "bytes": 53076320,
+  "signer_sha256": "16e97e95f2536e90e4e284bee2962aa6ee5fb5d5a7983f1d639b909a52d2485d",
+  "commit": "dc3f620159197a3bfeb99f6d70185266d314de42",
+  "source": "https://github.com/chxzking/android-updates/releases/download/android-61605200/source.tar.gz",
+  "source_sha256": "4b5ccf8739578d6dcec44ce1c2b4e2f71e78938fd6376af6989f6526d0a9167e",
+  "source_bytes": 24998839
 }
